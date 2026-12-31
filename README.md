@@ -1,98 +1,176 @@
 # ResolveDesk
-AI drafts support replies from your docs; a human approves. Weak matches are escalated.
 
-## Run
-Put `DATABASE_URL` and `TEST_DATABASE_URL` in the ignored `.env` file, targeting
-`resolvedesk` and `resolvedesk_test` respectively. Also set `ADMIN_EMAIL` and
-`ADMIN_PASSWORD` there; the initial admin password must be at least 12 characters.
-Do not commit `.env`.
+ResolveDesk is a multi-tenant support desk that retrieves help-center evidence, drafts a response, and leaves the final decision to a human agent. It combines lexical search and pgvector retrieval, checks generated claims against their cited evidence, and escalates questions it cannot support.
 
-    DATABASE_URL=postgres://.../resolvedesk
-    TEST_DATABASE_URL=postgres://.../resolvedesk_test
+> **Project status:** Local development and evaluation project. Review the security and operations limitations below before any production use.
 
-Then run:
+## What it does
 
-    npm install
-    npm run seed      # creates the first admin and prints the public form URL
-    npm start         # http://localhost:3000
-    npm run worker    # second terminal
+- Accepts support requests through an organization-specific public portal or the staff inbox.
+- Lets admins manage agents, support documents, retrieval settings, and evaluation experiments; agents review and action tickets.
+- Indexes text and PDF documents as versioned chunks with full-text and vector indexes.
+- Retrieves evidence with lexical, semantic, hybrid, or reranked strategies.
+- Checks citations, quotes, numbers, negation, and conditions; abstains on weak, unsafe, conflicting, or unsupported evidence.
+- Queues indexing, ticket-resolution, and evaluation jobs for a separate worker process.
+- Records job attempts, retrieval stages, provider usage, latency, and configured cost estimates.
 
-Sign in at `/` using the organization code printed by `npm run seed`. Admins can add agents
-from the UI. Agents can review tickets; only admins can upload help documents. Share the
-printed `/support/<organization-code>` URL for the public ticket form. The form is limited to
-five submissions per IP per minute and 20 tickets per organization per UTC day; it never
-returns ticket details. A customer email is required and visible only to staff authenticated
-for that organization. Approving a ticket does not send an email yet. Admins can upload text
-or PDF documents (PDF files are limited to 5 MB); chunk writes are transactional.
-Identical chunk text is stored only once per organization. A document can still yield
-several distinct chunks with the same title; the ticket UI groups those excerpts under
-one source title. PDF page-count footers such as `-- 1 of 1 --` are metadata and are
-excluded from future chunks and displayed excerpts.
-Admins can review each upload's title, chunk count and date, and delete it with confirmation.
-Shared deduplicated chunks remain available while another document references them.
-Existing chunks are migrated as one document per organization and title; their displayed
-date is the migration date because the original upload timestamp was not recorded.
-The Agents view lists existing agent accounts for the signed-in organization.
-Set `NODE_ENV=production` and serve the app over HTTPS to enable the session cookie's
-`Secure` attribute.
+Approval is a human workflow: ResolveDesk does not send an answer to the customer by email.
 
-`TRUST_PROXY_HOPS` defaults to `0` (do not trust forwarded headers). Set it to the exact
-number of trusted reverse-proxy hops only when the app is reachable exclusively through
-those proxies; accepted values are integers from 0 to 10. The setting controls Express's
-client IP detection and therefore the public form's per-IP rate limit.
+## Architecture
 
-Real LLM: set LLM_URL (OpenAI-compatible chat completions URL), LLM_KEY, LLM_MODEL. Without them it runs in mock mode.
-`npm test` loads `.env`, validates `TEST_DATABASE_URL` names `resolvedesk_test`, and forces the
-test process to use it; test setup truncates tables.
-`LLM_TIMEOUT_MS` sets the per-request timeout (default 45000 ms). HTTP 429 and 503
-responses are retried twice with 1-second and 2-second backoffs; the worker's stale-job
-window is calculated to exceed the full request/retry budget.
-Staff can edit a draft while its ticket is awaiting review. `/metrics` shows organization-
-scoped token totals and latency percentiles. To report LLM cost, set both
-`LLM_INPUT_COST_PER_1M` and `LLM_OUTPUT_COST_PER_1M` to your provider's rates per million
-tokens in USD; otherwise cost is shown as not configured. Cost rates are not estimated or
-inferred. The page reports how many completed tickets have recorded versus unrecorded cost;
-historical tickets are not repriced when rates are added later.
+```mermaid
+flowchart LR
+    Browser["Staff and public portal<br/>React + TypeScript + Vite"]
+    API["FastAPI application<br/>auth, validation, tenant-scoped APIs"]
+    DB[("PostgreSQL + pgvector<br/>documents, chunks, tickets, jobs, runs")]
+    Queue["Durable job queue<br/>leases, retries, attempt history"]
+    Worker["Background worker"]
+    Retrieval["Index and retrieval<br/>full-text + vectors + rank fusion"]
+    Providers["Optional embedding and chat providers<br/>or deterministic local mock"]
+    Review["Human review<br/>edit, approve, reject, escalate"]
+    Telemetry["Usage and trace records<br/>latency, tokens, cost"]
 
-## Not production ready yet
-In-memory login/public-form rate limits are per-process and should be replaced by a shared
-limiter for multi-instance deployment. No CI, Docker or formal versioned migrations yet.
+    Browser --> API
+    API --> DB
+    API --> Queue
+    Queue --> Worker
+    Worker --> Retrieval
+    Retrieval <--> DB
+    Retrieval --> Providers
+    Worker --> Review
+    Review --> API
+    Worker --> Telemetry
+    Telemetry --> DB
+```
 
-PostgreSQL must have the pgvector extension available; `schema.sql` enables it and adds
-embedding columns. Embeddings default to deterministic mock mode. To use an OpenAI-compatible
-embedding endpoint, set `EMBEDDING_PROVIDER=openai-compatible`, `EMBEDDING_MODEL`,
-`EMBEDDING_URL` (defaults to the OpenAI embeddings URL), and optionally `EMBEDDING_KEY`.
-Changing the embedding provider or model requires re-ingesting documents. The LLM returns a
-structured JSON answer with a source number and verbatim supporting quote. Drafts cite sources
-as `[n]`; the worker escalates when the low retrieval gate rejects a clearly unrelated question,
-the model marks it unanswerable, or the quote is absent from the cited source.
+The API and worker are separate processes. Jobs are claimed with database locking and expiring leases, so work can be retried after a worker interruption. PostgreSQL row-level security and organization-scoped queries provide tenant boundaries. The frontend is built to `web/dist` and served by FastAPI.
 
-## Evaluation
-`eval-fixtures.json` has a 24-case calibration set and a 36-case evaluation set with distinct
-sample corpora. Calibration covers answerable, paraphrased (including Hinglish), unanswerable,
-and near-miss questions. Its retrieval gate is capped at 0.30 and is tuned only to retain
-questions with an expected relevant source while rejecting clearly unrelated questions; the
-LLM handles answerability and evidence checks. Calibration runs the real LLM for cases that pass
-the retrieval gate, reports the deciding gate per case, and counts API errors separately.
-Review all evaluation labels before running `npm run eval`; the six Hinglish cases are reported
-separately. Both scripts require real
-provider settings and `DATABASE_URL` pointing to `resolvedesk`, create and remove a temporary
-sample organization, and wait at least six seconds between provider requests. Evaluation
-reports API errors separately and includes failed-request latency in its p50/p95 calculations,
-both with the measured rate-limit wait and with that wait subtracted.
+### Request and answer flow
 
-### Previous 30-case results — not an independent evaluation
-The prior run reported retrieval hits 26/26, correct escalations 8/12, wrong escalations 8/18,
-expected-source citation correctness 10/10, valid citations 14/16, zero API errors, p50 latency
-9,428 ms, and p95 latency 12,192 ms. It had 12 outcome failures. These are historical results,
-not independent validation: the calibration and test sets overlapped in meaning:
+1. A public customer submits a question and contact email, or a staff member creates a ticket.
+2. The API stores the ticket and enqueues a resolution job. The public endpoint returns receipt only, not ticket details.
+3. The worker retrieves a bounded candidate set using full-text and/or pgvector search, then merges rankings; optional reranking can refine the results.
+4. The answer generator returns structured claims with source identifiers and quotes. Validation checks that evidence belongs to a retrieved source and preserves relevant numeric, negative, and conditional details. An optional semantic verifier can add another check.
+5. Insufficient evidence, a conflict, unsafe prompt-injection content, or a failed evidence check results in escalation rather than a customer-facing answer.
+6. Staff can edit a draft and approve, reject, resolve, retry, or escalate the ticket. Actions are recorded in ticket history.
 
-- `cal-04` and `unans-01` both ask for the CEO's car color.
-- `cal-05` and `near-01` both ask whether an approved refund can go to another card.
-- `cal-06` and `near-02` both ask whether pending transactions earn interest.
+## Technology
 
-The 0.55 threshold was therefore tuned on meanings represented in the test set. Treat those
-metrics as exploratory; they do not validate the replacement fixture. The replacement uses
-separate calibration and evaluation corpora. Its labels were reviewed before its single
-36-case run, which produced 34/36 correct outcomes and zero unsupported answers. p95 latency
-was 12,785 ms including the deliberate rate-limit waits and 3,201 ms with those waits subtracted.
+- **API and worker:** Python 3.12, FastAPI, SQLAlchemy, psycopg
+- **Database:** PostgreSQL 17 with pgvector; Alembic migrations; tenant row-level security
+- **Web:** React, TypeScript, Vite, Playwright
+- **Checks:** pytest, Ruff, frontend lint/build, Playwright, GitHub Actions
+- **Inference:** Deterministic mock mode by default; optional compatible chat and embedding APIs or a local sentence-transformer model
+
+The current application is Python/FastAPI. The earlier Node implementation in `src/`, `public/`, and `test/` is retained as a legacy prototype/reference; its `npm start` scripts are not the current application entry point.
+
+## Run locally (Windows / PowerShell)
+
+Prerequisites: Docker Desktop, Python 3.12, and Node.js/npm.
+
+From the project root (`resolvedesk`):
+
+```powershell
+.\scripts\dev.ps1 setup
+```
+
+Setup creates the local Python environment, installs backend and frontend dependencies, builds the web app, starts the PostgreSQL/pgvector container, applies migrations, and seeds a synthetic demo workspace.
+
+Open two terminals in the project root:
+
+```powershell
+.\scripts\dev.ps1 api
+```
+
+```powershell
+.\scripts\dev.ps1 worker
+```
+
+Then open <http://127.0.0.1:8000>. The seed creates a local demo organization with an admin and an agent account; these synthetic demo accounts and their seeded password are for local use only. Do not reuse them outside a disposable development environment.
+
+The Compose file starts PostgreSQL only. The API and worker run as local processes through `scripts/dev.ps1`.
+
+### Developer commands
+
+| Command | Purpose |
+| --- | --- |
+| `.\scripts\dev.ps1 setup` | Install dependencies, start the database, migrate, build, and seed local demo data |
+| `.\scripts\dev.ps1 api` | Run the FastAPI app on `127.0.0.1:8000` |
+| `.\scripts\dev.ps1 worker` | Run the background worker |
+| `.\scripts\dev.ps1 test` | Initialize the isolated `rd_test` database, then run Ruff and pytest |
+| `.\scripts\dev.ps1 browser` | Initialize the isolated `rd_browser` database and run Playwright |
+| `.\scripts\dev.ps1 build` | Run frontend lint and production build |
+| `.\scripts\dev.ps1 bench` | Run the local synthetic retrieval/queue benchmark against `rd_bench` |
+| `.\scripts\dev.ps1 lab` | Run the deterministic evaluation lab and write `evaluation.json` |
+| `.\scripts\dev.ps1 stop` | Stop the local PostgreSQL container |
+
+Tests and browser checks use separate databases from the seeded demo database. The test command initializes `rd_test`; browser tests initialize `rd_browser`. Keep test data isolated and never point a test command at data you need to preserve.
+
+## Inference configuration
+
+Mock embeddings and mock generation are the defaults. Provider calls require explicit opt-in and are allowed only while using the development database. The settings model rejects live inference in isolated test, browser, benchmark, and lab contexts.
+
+Settings use the `RD_` prefix. Relevant options include:
+
+| Setting | Purpose |
+| --- | --- |
+| `RD_DB` | Local database role: `rd_dev`, `rd_test`, `rd_browser`, or `rd_bench` |
+| `RD_EMBEDDING` | `mock`, `compatible`, or `local` |
+| `RD_EMBED_URL`, `RD_EMBED_KEY`, `RD_EMBED_MODEL` | Compatible embedding endpoint settings |
+| `RD_GENERATION` | `mock` or `compatible` |
+| `RD_CHAT_URL`, `RD_CHAT_KEY`, `RD_CHAT_MODEL` | Compatible chat endpoint settings |
+| `RD_VERIFY` | `extractive` by default; `semantic` enables provider-backed claim verification |
+| `RD_ALLOW_LIVE` | Explicit opt-in required for compatible providers |
+| `RD_DIMENSIONS`, `RD_REVISION` | Embedding index compatibility settings |
+| `RD_DAILY_CALLS` | Daily provider-call budget |
+| `RD_EMBED_USD`, `RD_INPUT_USD`, `RD_OUTPUT_USD` | Optional per-million-token price rates for cost estimates |
+
+Set provider credentials through a secure, local environment mechanism. Never commit keys, `.env` files, or real customer data. Compatible endpoints must use HTTPS or localhost. Switching embedding model, dimensions, or revision changes the index identity; reindex documents before relying on retrieval with the new index.
+
+## Evaluation and measured results
+
+### Current local retrieval benchmark
+
+`docs/benchmark.json` contains a local synthetic benchmark: 500 chunks, 55 query operations per strategy (5 warm-up operations followed by 50 measured samples), one client, mock hash embeddings, Python 3.12, PostgreSQL 17.12, and pgvector 1.0.0. The reported search latency is:
+
+| Search strategy | p50 | p95 |
+| --- | ---: | ---: |
+| Lexical | 15.911 ms | 28.259 ms |
+| Semantic | 9.363 ms | 20.498 ms |
+| Hybrid | 32.040 ms | 72.300 ms |
+| Reranked | 31.237 ms | 98.287 ms |
+
+The same report measured queue claim-and-finish at p50 **61.779 ms** and p95 **184.061 ms**. These figures describe a small, single-client local synthetic run; they are not production capacity or hosted-provider latency guarantees. Re-run `.\scripts\dev.ps1 bench` on the target environment before comparing performance.
+
+### Historical real-LLM evaluation (legacy implementation)
+
+A single reviewed 36-case sample evaluation of the earlier Node-based RAG implementation reported **34/36 correct outcomes** and **zero unsupported answers**. Its p95 was **3.201 seconds excluding** deliberate rate-limit waits and **12.785 seconds including** those waits. This is a historical result, not a result for the current Python implementation, and is not a guarantee of future performance. The previous overlapping 30-case evaluation is documented in [`docs/legacy.md`](docs/legacy.md).
+
+The current lab runner is a deterministic, synthetic evaluation path. It evaluates lexical, semantic, hybrid, and reranked retrieval against separate calibration/evaluation fixtures and writes case-level results, retrieval metrics, and evidence checks to the requested output file. For a held-out evaluation report, inspect its labels and run it only against the synthetic lab data; do not treat mock-mode scores as real-provider quality results.
+
+## Repository map
+
+```text
+desk/                    FastAPI app, auth, tickets, indexing, RAG, worker, evaluation
+migrations/              Versioned Alembic database migrations
+web/                     React + TypeScript frontend and Playwright tests
+tests/                   Python API, retrieval, security, and workflow tests
+scripts/dev.ps1          Local setup and developer command entry point
+compose.yaml             Local PostgreSQL + pgvector service
+docs/benchmark.json      Recorded synthetic local benchmark
+docs/legacy.md           Historical Node implementation notes and results
+.github/workflows/ci.yml CI checks for backend, frontend, and browser tests
+```
+
+## Security and operational notes
+
+- Session cookies are HTTP-only and same-site; unsafe requests require a CSRF token and the configured application origin.
+- Passwords are hashed. Admin-only operations and tenant-scoped access are enforced by the API and PostgreSQL row-level security.
+- Provider response bodies, SQL parameters, and customer content should not be written to logs.
+- Public portal requests are rate limited; provider calls have a configurable daily budget.
+- Configure HTTPS, production-grade secrets and database credentials, backups, shared rate limiting, alerting, and deployment-specific capacity controls before exposing this project to real users.
+- Local demo credentials, database roles, and Compose defaults are development-only.
+
+## License
+
+No license file is currently included. Contact the repository owner before redistributing this project.
