@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Contact support · ResolveDesk</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font: 16px/1.55 system-ui, sans-serif;
+      --accent: #6258c9;
+      --page: #f6f5f2;
+      --panel: #fff;
+      --text: #28263b;
+      --muted: #777587;
+      --line: #e5e3de;
+      --input: #fff;
+      --success: #17653e;
+      --success-bg: #e7f5ec;
+      --danger: #a22d36;
+      --danger-bg: #fdebed;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --accent: #a69cff;
+        --page: #15141c;
+        --panel: #211f2a;
+        --text: #f0eef7;
+        --muted: #a6a2b3;
+        --line: #373440;
+        --input: #1a1822;
+        --success: #a2e3b9;
+        --success-bg: #183728;
+        --danger: #ffabb1;
+        --danger-bg: #48252b;
+      }
+    }
+    * { box-sizing: border-box }
+    body { display: grid; min-height: 100vh; place-items: center; margin: 0; padding: 22px; color: var(--text); background: var(--page) }
+    main { width: min(100%, 600px); padding: clamp(24px, 5vw, 44px); border: 1px solid var(--line); border-radius: 20px; background: var(--panel); box-shadow: 0 24px 70px rgba(37, 32, 73, .08) }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: .95rem; font-weight: 700 }
+    .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 11px; color: #fff; background: #6258c9 }
+    .eyebrow { margin: 28px 0 5px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase }
+    h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.4rem); letter-spacing: -.04em }
+    .intro { max-width: 430px; margin: 8px 0 27px; color: var(--muted) }
+    form { display: grid; gap: 18px }
+    label { display: grid; gap: 6px; color: var(--muted); font-size: .9rem }
+    input, textarea, button { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: var(--input); font: inherit }
+    textarea { min-height: 170px; resize: vertical }
+    button { min-height: 48px; border-color: #6258c9; color: #fff; background: #6258c9; font-weight: 650; cursor: pointer }
+    button:hover { background: #4f45b2 }
+    button:disabled { opacity: .6; cursor: wait }
+    input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px }
+    #message { min-height: 1.5em; margin: 16px 0 0; color: var(--muted) }
+    #message.error { padding: 9px 11px; border-radius: 7px; color: var(--danger); background: var(--danger-bg) }
+    #message.success { padding: 9px 11px; border-radius: 7px; color: var(--success); background: var(--success-bg) }
+    .privacy-note { margin: 14px 0 0; color: var(--muted); font-size: .82rem }
+    :root {
+      --accent: #dd624b;
+      --page: #f4f1eb;
+      --panel: #fffefa;
+      --text: #272838;
+      --muted: #777987;
+      --line: #e7e2d9;
+      --input: #fffefa;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --accent: #f18a72;
+        --page: #171922;
+        --panel: #222531;
+        --text: #f2f0eb;
+        --muted: #a6a7b3;
+        --line: #393b48;
+        --input: #1b1e28;
+        --success: #a2e3b9;
+        --success-bg: #183728;
+        --danger: #ffabb1;
+        --danger-bg: #48252b;
+      }
+    }
+    body { font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif; letter-spacing: .005em }
+    main { display: grid; width: min(100%, 980px); grid-template-columns: .88fr 1.12fr; overflow: hidden; padding: 0; border: 0; border-radius: 24px; box-shadow: 0 30px 90px rgba(37, 34, 46, .12) }
+    .welcome-panel { position: relative; display: flex; min-height: 610px; flex-direction: column; justify-content: space-between; overflow: hidden; padding: clamp(26px, 4vw, 48px); color: #f8f6f1; background: #26283a }
+    .welcome-panel::after { position: absolute; right: -120px; bottom: 60px; width: 300px; height: 300px; border: 1px solid rgba(255,255,255,.16); border-radius: 50%; box-shadow: 0 0 0 28px rgba(255,255,255,.035), 0 0 0 58px rgba(255,255,255,.025); content: "" }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: .95rem; font-weight: 700 }
+    .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 11px; color: #fff; background: var(--accent) }
+    .welcome-copy { position: relative; z-index: 1; max-width: 365px; margin: auto 0; padding: 50px 0 }
+    .welcome-copy .eyebrow { margin-top: 0; color: #f4a18f; font-size: .69rem; letter-spacing: .14em }
+    .welcome-copy h1 { font-size: clamp(2.4rem, 4.5vw, 3.35rem); line-height: 1.03; letter-spacing: -.06em }
+    .welcome-copy p:last-child { color: #d3d2dc; line-height: 1.75 }
+    .welcome-foot { margin: 0; padding-top: 17px; border-top: 1px solid rgba(255,255,255,.18); color: #c1c1cc; font-size: .84rem }
+    .form-panel { align-self: center; width: min(100%, 510px); padding: clamp(28px, 5vw, 62px) }
+    .form-panel .eyebrow { margin: 0 0 7px; color: var(--accent); font-size: .69rem; letter-spacing: .14em }
+    .form-panel h2 { margin: 0; font-size: clamp(1.75rem, 3vw, 2.15rem); letter-spacing: -.05em }
+    .intro { margin: 8px 0 26px; line-height: 1.7 }
+    form { gap: 16px }
+    label { color: var(--text); font-weight: 600 }
+    input, textarea, button { border-radius: 11px }
+    input, textarea { margin-top: 3px }
+    input { min-height: 47px }
+    textarea { min-height: 155px }
+    button { min-height: 49px; border-color: var(--accent); background: var(--accent); font-weight: 650 }
+    button:hover { border-color: #b94432; background: #b94432 }
+    @media (max-width: 680px) {
+      body { display: block; padding: 14px }
+      main { width: min(100%, 540px); margin: 0 auto; grid-template-columns: 1fr; border-radius: 21px }
+      .welcome-panel { min-height: 260px; padding: 24px }
+      .welcome-panel::after { right: -180px; bottom: -155px }
+      .welcome-copy { padding: 28px 0 8px }
+      .welcome-copy h1 { max-width: 320px; font-size: 2.2rem }
+      .welcome-copy p:last-child, .welcome-foot { display: none }
+      .form-panel { padding: 27px 24px 31px }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <aside class="welcome-panel">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">R</span><span>ResolveDesk Support</span></div>
+      <div class="welcome-copy">
+        <p class="eyebrow">Good care starts with listening</p>
+        <h1>We’re here to help.</h1>
+        <p>Every question matters. Share what’s on your mind and our team will take it from here.</p>
+      </div>
+      <p class="welcome-foot">A real person on your side, whenever you need one.</p>
+    </aside>
+    <section class="form-panel" aria-label="Contact support">
+      <p class="eyebrow">A note to our team</p>
+      <h2>Tell us what’s going on.</h2>
+      <p class="intro">Add a little detail so we can give your message the care it deserves.</p>
+      <form id="support-form">
+        <label for="email">Email address
+          <input id="email" type="email" required maxlength="254" autocomplete="email">
+        </label>
+        <label for="question">Your question
+          <textarea id="question" required maxlength="2000"></textarea>
+        </label>
+        <button id="submit-button" type="submit">Send to support</button>
+      </form>
+      <p id="message" role="status" aria-live="polite">Your message will stay with this organization’s support team.</p>
+      <p class="privacy-note">Your email is only shared with this organization’s support staff.</p>
+    </section>
+  </main>
+  <script>
+    const slug = location.pathname.split('/').pop();
+    const form = document.getElementById('support-form');
+    const message = document.getElementById('message');
+    const button = document.getElementById('submit-button');
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      button.disabled = true;
+      button.textContent = 'Sending…';
+      message.className = '';
+      message.textContent = 'Submitting your request…';
+      try {
+        const response = await fetch('/api/public/tickets', {
+          method: 'POST',
+          headers: {'content-type': 'application/json'},
+          body: JSON.stringify({
+            organization: slug,
+            email: document.getElementById('email').value,
+            question: document.getElementById('question').value
+          })
+        });
+        const type = response.headers.get('content-type') || '';
+        const result = type.includes('application/json') ? await response.json() : {};
+        if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
+        form.reset();
+        message.className = 'success';
+        message.textContent = 'Thank you. Your question has been sent to support.';
+      } catch (error) {
+        message.className = 'error';
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Send to support';
+      }
+    });
+  </script>
+</body>
+</html>

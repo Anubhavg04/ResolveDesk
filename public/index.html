@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ResolveDesk</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font: 15px/1.5 system-ui, sans-serif;
+      --accent: #6258c9;
+      --accent-strong: #4f45b2;
+      --page: #f6f5f2;
+      --panel: #fff;
+      --sidebar: #fbfaf8;
+      --text: #28263b;
+      --muted: #777587;
+      --line: #e5e3de;
+      --soft: #f1effa;
+      --input: #fff;
+      --success: #17653e;
+      --success-bg: #e7f5ec;
+      --warning: #80550b;
+      --warning-bg: #fff2d6;
+      --danger: #a22d36;
+      --danger-bg: #fdebed;
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --accent: #a69cff;
+        --accent-strong: #c0b9ff;
+        --page: #15141c;
+        --panel: #211f2a;
+        --sidebar: #1b1924;
+        --text: #f0eef7;
+        --muted: #a6a2b3;
+        --line: #373440;
+        --soft: #2a2736;
+        --input: #1a1822;
+        --success: #a2e3b9;
+        --success-bg: #183728;
+        --warning: #f1cf82;
+        --warning-bg: #403219;
+        --danger: #ffabb1;
+        --danger-bg: #48252b;
+      }
+    }
+    * { box-sizing: border-box }
+    body { margin: 0; min-height: 100vh; color: var(--text); background: var(--page) }
+    button, input, textarea, select { font: inherit }
+    button, .button-link {
+      min-height: 42px; padding: 9px 15px; border: 1px solid var(--line); border-radius: 9px;
+      color: var(--text); background: var(--panel); cursor: pointer; text-decoration: none;
+    }
+    button:hover, .button-link:hover { border-color: var(--accent); color: var(--accent-strong) }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible,
+    select:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px }
+    button:disabled { opacity: .58; cursor: wait }
+    button.primary { color: #fff; background: #6258c9; border-color: #6258c9 }
+    button.primary:hover { color: #fff; background: #4f45b2 }
+    button.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)) }
+    a { color: var(--accent-strong) }
+    label { display: grid; gap: 6px; color: var(--muted); font-size: .9rem }
+    input, textarea, select {
+      width: 100%; padding: 11px 13px; color: var(--text); background: var(--input);
+      border: 1px solid var(--line); border-radius: 9px;
+    }
+    textarea { min-height: 120px; resize: vertical }
+    [hidden] { display: none !important }
+    .login-screen { display: grid; min-height: 100vh; place-items: center; padding: 24px }
+    .login-card { display: grid; width: min(100%, 920px); min-height: 560px; grid-template-columns: .92fr 1.08fr; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); box-shadow: 0 24px 70px rgba(37, 32, 73, .10) }
+    .login-aside { display: flex; flex-direction: column; justify-content: space-between; padding: clamp(26px, 5vw, 52px); color: #fff; background: #5148a8 }
+    .login-aside .brand-mark { color: #5148a8; background: #fff }
+    .login-aside .brand { color: #fff }
+    .login-promise { max-width: 360px; margin: auto 0; padding: 46px 0 }
+    .login-promise .eyebrow { color: #dedbff }
+    .login-promise h2 { margin: 10px 0 14px; font-size: clamp(2rem, 3.2vw, 2.8rem); line-height: 1.12; letter-spacing: -.04em }
+    .login-promise p { color: #ecebff }
+    .login-note { margin: 0; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.25); color: #e0ddff; font-size: .88rem }
+    .login-form-panel { align-self: center; width: min(100%, 460px); padding: clamp(28px, 5vw, 62px); justify-self: center }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 1.15rem; font-weight: 700 }
+    .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 11px; color: #fff; background: #6258c9; font-weight: 750 }
+    .eyebrow { margin: 0 0 5px; color: var(--muted); font-size: .8rem; font-weight: 650; letter-spacing: .07em; text-transform: uppercase }
+    .login-form-panel h1 { margin: 8px 0 5px; font-size: 2rem; letter-spacing: -.03em }
+    .login-form-panel > p { color: var(--muted) }
+    .form-stack { display: grid; gap: 16px }
+    .form-stack button { justify-self: start }
+    .login-error { min-height: 1.5em; color: var(--danger) }
+    .app-shell { display: grid; min-height: 100vh; grid-template-columns: 258px minmax(0, 1fr) }
+    .sidebar { display: flex; flex-direction: column; gap: 30px; min-height: 100vh; padding: 27px 18px; border-right: 1px solid var(--line); background: var(--sidebar) }
+    .brand-description { margin: 5px 0 0 49px; color: var(--muted); font-size: .85rem }
+    .nav-label { margin: 2px 12px 8px; color: var(--muted); font-size: .69rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase }
+    .side-nav { display: grid; gap: 6px }
+    .side-nav a { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 10px 13px; border: 1px solid transparent; border-radius: 10px; color: var(--muted); text-decoration: none; font-weight: 560 }
+    .side-nav a svg { width: 19px; height: 19px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7 }
+    .side-nav a:hover, .side-nav a[aria-current="page"] { color: var(--accent-strong); border-color: color-mix(in srgb, var(--accent) 18%, transparent); background: var(--soft) }
+    .sidebar-bottom { display: grid; gap: 12px; margin-top: auto }
+    .identity { overflow-wrap: anywhere; color: var(--text); font-size: .86rem; font-weight: 600 }
+    .identity-role { display: block; margin-top: 2px; color: var(--muted); font-size: .77rem; font-weight: 450 }
+    .workspace { min-width: 0; max-width: 1700px; padding: 36px clamp(18px, 4vw, 58px) 56px }
+    .topbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 27px }
+    .topbar h1 { margin: 0; font-size: clamp(1.85rem, 2.6vw, 2.35rem); letter-spacing: -.04em }
+    .topbar p { margin: 5px 0 0; color: var(--muted) }
+    .notice { align-self: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--accent-strong); background: var(--panel) }
+    .notice.error { color: var(--danger); background: var(--danger-bg) }
+    .notice.success { color: var(--success); background: var(--success-bg) }
+    .ticket-layout { display: grid; align-items: start; grid-template-columns: minmax(310px, 390px) minmax(0, 1fr); gap: 20px }
+    .panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: 0 8px 24px rgba(33, 30, 55, .035) }
+    .ticket-list-panel { overflow: hidden }
+    .panel-heading { padding: 17px 18px 13px; border-bottom: 1px solid var(--line) }
+    .panel-heading h2, .detail-heading h2, .view-card h2 { margin: 0; font-size: 1.08rem }
+    .panel-heading h2 { font-size: 1.05rem }
+    .panel-heading p { margin: 3px 0 0; color: var(--muted); font-size: .83rem }
+    .panel-title-row { display: flex; align-items: center; gap: 9px }
+    .count-pill { display: inline-grid; min-width: 25px; height: 25px; padding: 0 7px; place-items: center; border-radius: 999px; color: var(--accent-strong); background: var(--soft); font-size: .76rem; font-weight: 700 }
+    .ticket-controls { display: grid; grid-template-columns: minmax(0, 1fr) 145px; gap: 9px; padding: 13px 16px; border-bottom: 1px solid var(--line) }
+    .ticket-controls input, .ticket-controls select { min-width: 0; padding: 9px 11px; font-size: .83rem }
+    .ticket-list { display: grid; gap: 7px; max-height: min(58vh, 660px); overflow: auto; padding: 9px; background: var(--page) }
+    .ticket-row { display: grid; width: 100%; gap: 8px; padding: 13px; border: 1px solid transparent; border-radius: 10px; text-align: left; background: var(--panel) }
+    .ticket-row:hover { border-color: var(--line); background: var(--panel) }
+    .ticket-row[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); background: var(--soft) }
+    .ticket-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+    .ticket-number { color: var(--muted); font-size: .8rem }
+    .ticket-question { display: -webkit-box; overflow: hidden; color: var(--text); font-size: .9rem; font-weight: 560; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+    .ticket-customer { overflow: hidden; color: var(--muted); font-size: .78rem; text-overflow: ellipsis; white-space: nowrap }
+    .badge { display: inline-flex; width: fit-content; align-items: center; padding: 3px 9px; border: 1px solid transparent; border-radius: 999px; color: var(--muted); background: var(--soft); font-size: .72rem; font-weight: 680; text-transform: capitalize }
+    .badge.review, .badge.processing { color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 16%, var(--panel)) }
+    .badge.approved { color: var(--success); background: var(--success-bg) }
+    .badge.rejected, .badge.failed { color: var(--danger); background: var(--danger-bg) }
+    .badge.escalated { color: var(--warning); background: var(--warning-bg) }
+    .list-state { padding: 26px 15px; color: var(--muted); text-align: center }
+    .new-ticket { padding: 16px 18px 18px; border-top: 1px solid var(--line) }
+    .new-ticket h3 { margin: 0 0 11px; font-size: .92rem }
+    .new-ticket textarea { min-height: 78px }
+    .new-ticket button { margin-top: 8px }
+    .detail-panel { min-height: 480px; padding: clamp(20px, 3vw, 34px) }
+    .detail-empty { min-height: 220px; display: grid; align-content: center; justify-items: center; color: var(--muted); text-align: center }
+    .detail-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px }
+    .detail-heading h2 { overflow-wrap: anywhere; font-size: 1.4rem; letter-spacing: -.025em }
+    .question-block, .email-block { margin: 20px 0; padding: 15px 17px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft) }
+    .field-label { display: block; margin-bottom: 5px; color: var(--muted); font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase }
+    .question-text, .email-text { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap }
+    .detail-section { margin-top: 25px }
+    .detail-section > h3 { margin: 0 0 10px; font-size: .94rem }
+    .final-answer, .source-quote { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; white-space: pre-wrap }
+    .draft-area { min-height: 190px; line-height: 1.6 }
+    .draft-hint { margin: 0 0 10px; color: var(--muted); font-size: .83rem }
+    .detail-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px }
+    .source-document { margin: 11px 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px }
+    .source-document h4 { margin: 0 0 9px; font-size: .9rem }
+    .source-entry + .source-entry { margin-top: 9px }
+    .source-number { display: block; margin-bottom: 4px; color: var(--muted); font-size: .76rem; font-weight: 650 }
+    .source-quote { padding: 10px 12px; font-size: .9rem }
+    .page-view { max-width: 900px }
+    .view-heading { max-width: 720px; margin: 0 0 23px }
+    .view-heading h2 { margin: 5px 0; font-size: 1.4rem; letter-spacing: -.025em }
+    .view-heading p { margin: 5px 0; color: var(--muted) }
+    .upload-grid { display: grid; max-width: 1040px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px }
+    .view-card { min-width: 0; margin-bottom: 18px; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: 0 8px 24px rgba(33, 30, 55, .035) }
+    .view-card h3 { margin: 0; font-size: 1rem }
+    .view-card > p { color: var(--muted); font-size: .87rem }
+    .card-icon { display: grid; width: 39px; height: 39px; margin-bottom: 18px; place-items: center; border-radius: 11px; color: var(--accent-strong); background: var(--soft); font-size: 1.1rem; font-weight: 750 }
+    .view-card form { margin-top: 18px }
+    .view-card form + form { padding-top: 0; border-top: 0 }
+    .view-card button { margin-top: 8px }
+    .page-feedback { min-height: 1.5em; margin: 10px 0 0; color: var(--muted) }
+    .page-feedback.error { color: var(--danger) }
+    .page-feedback.success { color: var(--success) }
+    @media (max-width: 850px) {
+      .app-shell { grid-template-columns: 225px minmax(0, 1fr) }
+      .ticket-layout { grid-template-columns: minmax(265px, .9fr) minmax(0, 1.1fr) }
+    }
+    @media (max-width: 680px) {
+      .app-shell { display: block }
+      .sidebar { min-height: 0; gap: 13px; padding: 14px 16px; border-right: 0; border-bottom: 1px solid var(--line) }
+      .brand-description { display: none }
+      .nav-label { display: none }
+      .side-nav { display: flex; gap: 4px; overflow-x: auto }
+      .side-nav a { flex: 0 0 auto; min-height: 38px; padding: 7px 10px }
+      .side-nav a svg { display: none }
+      .sidebar-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 0 }
+      .sidebar-bottom .identity { max-width: 62%; margin: 0 }
+      .workspace { padding: 20px 14px 32px }
+      .ticket-layout { grid-template-columns: 1fr }
+      .ticket-list { max-height: 310px }
+      .detail-panel { min-height: 260px }
+      .login-card { width: min(100%, 480px); min-height: auto; grid-template-columns: 1fr }
+      .login-aside { min-height: 210px; padding: 22px 24px }
+      .login-promise { padding: 25px 0 5px }
+      .login-promise h2 { font-size: 1.7rem }
+      .login-note { display: none }
+      .login-form-panel { padding: 25px 24px 29px }
+      .upload-grid { grid-template-columns: 1fr }
+    }
+    @media (max-width: 390px) {
+      .panel-heading { align-items: flex-start; flex-direction: column }
+      .ticket-controls { grid-template-columns: 1fr }
+      .topbar { display: block }
+      .notice { display: inline-block; margin-top: 10px }
+    }
+    :root {
+      --accent: #dd624b;
+      --accent-strong: #b94432;
+      --page: #f4f1eb;
+      --panel: #fffefa;
+      --sidebar: #26283a;
+      --text: #272838;
+      --muted: #777987;
+      --line: #e7e2d9;
+      --soft: #f7ede8;
+      --input: #fffefa;
+      --radius: 17px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --accent: #f18a72;
+        --accent-strong: #ffad98;
+        --page: #171922;
+        --panel: #222531;
+        --sidebar: #12141d;
+        --text: #f2f0eb;
+        --muted: #a6a7b3;
+        --line: #393b48;
+        --soft: #342b30;
+        --input: #1b1e28;
+        --success: #a2e3b9;
+        --success-bg: #183728;
+        --warning: #f1cf82;
+        --warning-bg: #403219;
+        --danger: #ffabb1;
+        --danger-bg: #48252b;
+      }
+    }
+    body { font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif; letter-spacing: .005em }
+    button, .button-link, input, textarea, select { border-radius: 11px }
+    button { transition: background-color .15s ease, border-color .15s ease, color .15s ease }
+    button.primary { background: var(--accent); border-color: var(--accent) }
+    button.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong) }
+    .login-screen { background: #e9e4dc }
+    .login-card { width: min(100%, 1020px); min-height: 590px; grid-template-columns: 1fr 1fr; border: 0; border-radius: 26px; box-shadow: 0 32px 90px rgba(37, 34, 46, .15) }
+    .login-aside { position: relative; overflow: hidden; padding: clamp(30px, 5vw, 58px); background: #26283a }
+    .login-aside::after { position: absolute; right: -118px; bottom: 60px; width: 310px; height: 310px; border: 1px solid rgba(255,255,255,.15); border-radius: 50%; box-shadow: 0 0 0 30px rgba(255,255,255,.035), 0 0 0 62px rgba(255,255,255,.025); content: "" }
+    .login-aside .brand-mark { color: #fff; background: var(--accent) }
+    .login-promise { position: relative; z-index: 1; padding: 46px 0 }
+    .login-promise h2 { max-width: 390px; font-size: clamp(2.4rem, 4vw, 3.35rem); line-height: 1.04; letter-spacing: -.055em }
+    .login-promise p:last-child { max-width: 330px; line-height: 1.75 }
+    .login-form-panel { padding: clamp(32px, 5vw, 68px) }
+    .login-form-panel h1 { font-size: 2.25rem; letter-spacing: -.055em }
+    .form-stack { gap: 19px }
+    .form-stack label { color: var(--text); font-weight: 600 }
+    .form-stack input { min-height: 48px; margin-top: 3px }
+    .form-stack button { min-width: 145px; min-height: 48px }
+    .app-shell { grid-template-columns: 258px minmax(0, 1fr) }
+    .sidebar { position: sticky; top: 0; height: 100vh; padding: 28px 17px; border: 0; background: var(--sidebar); color: #f8f6f1 }
+    .sidebar .brand { letter-spacing: -.025em }
+    .sidebar .brand-mark { background: var(--accent) }
+    .brand-description { color: #aaaab7 }
+    .nav-label { color: #888b9c }
+    .side-nav a { min-height: 48px; color: #c5c6cf }
+    .side-nav a:hover, .side-nav a[aria-current="page"] { color: #fff; border-color: rgba(255,255,255,.08); background: rgba(255,255,255,.09) }
+    .side-nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--accent) }
+    .sidebar .identity { color: #f1eff2 }
+    .sidebar .identity-role { color: #aaaab7 }
+    .sidebar-bottom button { color: #f1eff2; border-color: rgba(255,255,255,.18); background: transparent }
+    .sidebar-bottom button:hover { color: #fff; border-color: var(--accent); background: rgba(255,255,255,.07) }
+    .workspace { max-width: 1760px; padding: 43px clamp(22px, 4.2vw, 66px) 60px }
+    .topbar { align-items: center; margin-bottom: 32px }
+    .topbar .eyebrow { color: var(--accent-strong); font-size: .72rem; letter-spacing: .14em }
+    .topbar h1 { margin-top: 4px; font-size: clamp(2.2rem, 3.1vw, 2.8rem); letter-spacing: -.06em }
+    .topbar p { line-height: 1.65 }
+    .notice { border-radius: 999px; padding: 9px 15px; box-shadow: 0 4px 14px rgba(32, 29, 41, .05) }
+    .ticket-layout { grid-template-columns: minmax(315px, 390px) minmax(0, 1fr); gap: 19px }
+    .panel { border-color: var(--line); border-radius: 18px; box-shadow: 0 10px 32px rgba(37, 34, 46, .045) }
+    .panel-heading { padding: 21px 20px 16px }
+    .panel-heading h2 { font-size: 1.15rem; letter-spacing: -.025em }
+    .panel-heading p { margin-top: 5px }
+    .count-pill { min-width: 28px; height: 28px; color: #fff; background: var(--accent); font-size: .8rem }
+    .ticket-controls { padding: 14px 14px; grid-template-columns: minmax(0, 1fr) 132px }
+    .ticket-controls input, .ticket-controls select { min-height: 42px; border-radius: 9px; background-color: var(--page) }
+    .ticket-list { gap: 8px; padding: 11px; background: var(--page) }
+    .ticket-row { gap: 10px; padding: 15px; border-color: var(--line); border-radius: 13px; box-shadow: 0 2px 6px rgba(34, 32, 41, .025) }
+    .ticket-row:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); transform: translateY(-1px) }
+    .ticket-row[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); box-shadow: inset 3px 0 0 var(--accent) }
+    .ticket-number { font-size: .76rem; font-weight: 650; letter-spacing: .025em }
+    .ticket-question { font-size: .92rem; line-height: 1.45 }
+    .badge { padding: 4px 10px; font-size: .7rem; letter-spacing: .015em }
+    .badge.review, .badge.processing { color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 14%, var(--panel)) }
+    .new-ticket { padding: 20px }
+    .new-ticket h3 { margin-bottom: 13px; font-size: .95rem }
+    .new-ticket textarea { min-height: 92px }
+    .new-ticket button { min-height: 44px }
+    .detail-panel { min-height: 510px; padding: clamp(23px, 3vw, 38px); }
+    .detail-empty { min-height: 280px; gap: 8px; font-size: .95rem }
+    .detail-heading { align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--line) }
+    .detail-heading h2 { font-size: 1.6rem; letter-spacing: -.05em }
+    .question-block { margin-top: 22px; padding: 19px 20px; border: 0; border-left: 3px solid var(--accent); border-radius: 0 13px 13px 0; background: var(--soft) }
+    .email-block { padding: 14px 17px; border-radius: 12px; background: var(--page) }
+    .field-label { font-size: .69rem; letter-spacing: .1em }
+    .question-text { font-size: 1.02rem; line-height: 1.7 }
+    .detail-section { margin-top: 27px }
+    .detail-section > h3 { margin-bottom: 12px; font-size: 1rem; letter-spacing: -.015em }
+    .draft-area { min-height: 205px; padding: 15px 16px; border-color: var(--line); line-height: 1.7 }
+    .draft-hint { margin-bottom: 12px }
+    .detail-actions { gap: 10px; margin-top: 15px }
+    .detail-actions button { min-height: 44px; padding-inline: 17px }
+    .source-document { padding: 16px; border-radius: 13px; background: var(--page) }
+    .source-document h4 { font-size: .95rem }
+    .source-quote { border-radius: 10px; background: var(--panel); line-height: 1.65 }
+    .view-heading { margin-bottom: 28px }
+    .view-heading .eyebrow { color: var(--accent-strong) }
+    .view-heading h2 { margin-top: 8px; font-size: clamp(1.7rem, 2.6vw, 2.15rem); letter-spacing: -.05em }
+    .view-heading p { line-height: 1.7 }
+    .view-card { padding: 25px; border-radius: 18px; box-shadow: 0 10px 32px rgba(37, 34, 46, .045) }
+    .card-icon { border-radius: 12px; color: #fff; background: var(--accent); font-size: .9rem; letter-spacing: .02em }
+    .view-card h3 { font-size: 1.08rem; letter-spacing: -.025em }
+    .view-card > p { line-height: 1.7 }
+    .view-card form { gap: 16px }
+    .view-card form label { color: var(--text); font-weight: 600 }
+    .view-card form input, .view-card form textarea { margin-top: 3px }
+    @media (max-width: 850px) {
+      .ticket-layout { grid-template-columns: minmax(260px, .9fr) minmax(0, 1.1fr) }
+      .workspace { padding-right: 22px; padding-left: 22px }
+    }
+    @media (max-width: 680px) {
+      .sidebar { position: static; height: auto; gap: 12px; padding: 14px 16px; background: var(--sidebar) }
+      .side-nav a[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--accent) }
+      .sidebar-bottom { gap: 10px }
+      .workspace { padding: 25px 14px 34px }
+      .topbar { margin-bottom: 23px }
+      .ticket-layout { grid-template-columns: 1fr; gap: 14px }
+      .ticket-list { max-height: 340px }
+      .detail-panel { min-height: 300px; padding: 21px 17px }
+      .login-screen { padding: 14px }
+      .login-card { border-radius: 21px }
+      .login-aside { min-height: 240px; padding: 24px }
+      .login-aside::after { right: -160px; bottom: 10px }
+      .login-promise { padding: 24px 0 4px }
+      .login-promise h2 { font-size: 2rem }
+      .login-form-panel { padding: 27px 24px 31px }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important }
+    }
+    .compact-button { min-height: 34px; padding: 6px 11px; font-size: .82rem }
+    #tickets-view { max-width: none }
+    .panel-title-row { justify-content: space-between }
+    .inbox-title { display: flex; align-items: center; gap: 9px }
+    .new-ticket { padding: 0; border: 0 }
+    .ticket-dialog { width: min(460px, calc(100% - 24px)); padding: 0; border: 1px solid var(--line); border-radius: 16px; color: var(--text); background: var(--panel); box-shadow: 0 24px 70px rgba(37, 32, 73, .2) }
+    .ticket-dialog::backdrop { background: rgba(25, 26, 37, .42) }
+    .ticket-dialog .new-ticket { display: grid; gap: 12px; padding: 20px }
+    .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px }
+    .dialog-heading h2 { margin: 0; font-size: 1.1rem }
+    .ticket-dialog textarea { min-height: 125px }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px }
+    .dialog-actions button { min-height: 37px; margin: 0 }
+    .admin-view-grid { display: grid; grid-template-columns: minmax(260px, .75fr) minmax(0, 1.25fr); align-items: start; gap: 14px }
+    .admin-view-grid .view-card, .admin-list-card { min-width: 0; margin-bottom: 14px; padding: 17px }
+    .admin-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px }
+    .admin-list-heading h3 { margin: 0 }
+    .table-wrap { width: 100%; overflow-x: auto }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; text-align: left }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle }
+    th { color: var(--muted); font-size: .72rem; font-weight: 650; letter-spacing: .04em }
+    td { overflow-wrap: anywhere }
+    tbody tr:last-child td { border-bottom: 0 }
+    td .compact-button { white-space: nowrap }
+    .other-sources { margin-top: 12px; border-top: 1px solid var(--line) }
+    .other-sources summary { padding: 10px 2px; color: var(--muted); font-size: .84rem; font-weight: 600; cursor: pointer }
+    .other-sources[open] { padding-bottom: 4px }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap }
+    @media (min-width: 1000px) and (max-height: 820px) {
+      .workspace { padding: 14px 22px 16px }
+      .topbar { margin-bottom: 10px }
+      .topbar h1 { margin-top: 1px; font-size: 1.55rem; letter-spacing: -.035em }
+      .topbar p { margin-top: 2px; font-size: .82rem; line-height: 1.35 }
+      .topbar .eyebrow { margin-bottom: 1px; font-size: .65rem }
+      .ticket-layout { height: calc(100vh - 120px); grid-template-columns: minmax(320px, .82fr) minmax(0, 1.18fr); gap: 12px }
+      .ticket-list-panel { display: flex; min-height: 0; flex-direction: column }
+      .ticket-list-panel .panel-heading { padding: 10px 12px }
+      .ticket-list-panel .panel-heading h2 { font-size: .98rem }
+      .ticket-controls { grid-template-columns: minmax(0, 1fr) 126px; gap: 7px; padding: 8px 9px }
+      .ticket-controls input, .ticket-controls select { min-height: 35px; padding: 6px 9px; font-size: .78rem }
+      .ticket-list { min-height: 0; max-height: none; flex: 1; gap: 5px; padding: 6px }
+      .ticket-row { gap: 6px; padding: 9px 10px }
+      .ticket-question { font-size: .84rem; line-height: 1.35 }
+      .ticket-customer { font-size: .72rem }
+      .ticket-row .badge { padding: 3px 8px; font-size: .65rem }
+      .detail-panel { height: 100%; min-height: 0; overflow: auto; padding: 14px 17px }
+      .detail-heading { padding-bottom: 8px }
+      .detail-heading h2 { font-size: 1.22rem }
+      .question-block, .email-block { margin: 9px 0; padding: 9px 12px }
+      .field-label { margin-bottom: 2px; font-size: .65rem }
+      .question-text, .email-text { font-size: .88rem; line-height: 1.45 }
+      .detail-section { margin-top: 11px }
+      .detail-section > h3 { margin-bottom: 5px; font-size: .86rem }
+      .draft-hint { margin-bottom: 4px; font-size: .74rem }
+      .draft-area { min-height: 94px; height: 94px; padding: 9px 11px; font-size: .85rem; line-height: 1.45 }
+      .detail-actions { gap: 7px; margin-top: 7px }
+      .detail-actions button { min-height: 35px; padding: 5px 11px; font-size: .8rem }
+      .source-document { margin: 7px 0; padding: 10px }
+      .source-document h4 { margin-bottom: 5px; font-size: .83rem }
+      .source-quote { padding: 7px 9px; font-size: .8rem }
+      .admin-view-grid { gap: 10px }
+    }
+    @media (max-width: 850px) {
+      .admin-view-grid { grid-template-columns: 1fr }
+    }
+    @media (max-width: 680px) {
+      .admin-view-grid { grid-template-columns: 1fr }
+      .ticket-dialog { max-height: calc(100vh - 28px); overflow: auto }
+    }
+  </style>
+</head>
+<body>
+  <section id="login-screen" class="login-screen">
+    <div class="login-card">
+      <section class="login-aside">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">R</span><span>ResolveDesk</span></div>
+        <div class="login-promise">
+          <p class="eyebrow">Staff access</p>
+          <h2>Support workspace</h2>
+        </div>
+      </section>
+      <section class="login-form-panel">
+        <p class="eyebrow">Team sign in</p>
+        <h1>Welcome back</h1>
+        <p>Sign in with your organization code and staff credentials.</p>
+        <form id="login-form" class="form-stack">
+          <label>Organization code
+            <input id="organization" required autocomplete="organization">
+          </label>
+          <label>Email
+            <input id="email" type="email" required autocomplete="username">
+          </label>
+          <label>Password
+            <input id="password" type="password" required autocomplete="current-password">
+          </label>
+          <button id="login-button" class="primary" type="submit">Sign in</button>
+        </form>
+        <p id="login-feedback" class="login-error" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </section>
+
+  <main id="app-shell" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div>
+        <div class="brand"><span class="brand-mark" aria-hidden="true">R</span><span>ResolveDesk</span></div>
+      </div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <p class="nav-label">Workspace</p>
+        <a href="#tickets" data-view="tickets">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14v3a2.5 2.5 0 0 0 0 5v3H5v-3a2.5 2.5 0 0 0 0-5z"/><path d="M9 10h6M9 14h4"/></svg>
+          <span>Tickets</span>
+        </a>
+        <a href="#documents" data-view="documents" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l4 4v12.5H7z"/><path d="M14 3.75v4h4M10 12h5M10 16h5"/></svg>
+          <span>Documents</span>
+        </a>
+        <a href="#agents" data-view="agents" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8"/></svg>
+          <span>Agents</span>
+        </a>
+        <a href="/metrics" data-page="metrics">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6.5 16v-4M11 16V7M15.5 16v-6M20 16V4.5"/></svg>
+          <span>Metrics</span>
+        </a>
+      </nav>
+      <div class="sidebar-bottom">
+        <p id="identity" class="identity"></p>
+        <button id="logout" type="button">Sign out</button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div><p class="eyebrow">ResolveDesk / Workspace</p><h1 id="page-title">Tickets</h1><p id="page-subtitle">Review and manage customer tickets.</p></div>
+        <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+      </header>
+
+      <section id="tickets-view" class="page-view">
+        <div class="ticket-layout">
+          <section class="panel ticket-list-panel" aria-label="Ticket list">
+            <div class="panel-heading">
+              <div class="panel-title-row">
+                <div class="inbox-title"><h2>Inbox</h2><span id="ticket-count" class="count-pill">0</span></div>
+                <button id="create-ticket-button" class="primary compact-button" type="button">New ticket</button>
+              </div>
+            </div>
+            <div class="ticket-controls">
+              <input id="ticket-search" type="search" aria-label="Search tickets" placeholder="Search questions or email">
+              <label>
+                <select id="ticket-filter" aria-label="Filter tickets by status">
+                  <option value="all">All statuses</option>
+                  <option value="queued">Queued</option>
+                  <option value="processing">Processing</option>
+                  <option value="review">Needs review</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="escalated">Escalated</option>
+                  <option value="failed">Failed</option>
+                </select>
+              </label>
+            </div>
+            <div id="ticket-list" class="ticket-list" aria-live="polite">
+              <p class="list-state">Loading tickets…</p>
+            </div>
+          </section>
+          <article id="ticket-detail" class="panel detail-panel" aria-live="polite">
+            <div class="detail-empty">Select a ticket to review its details.</div>
+          </article>
+        </div>
+      </section>
+
+      <dialog id="ticket-dialog" class="ticket-dialog" aria-labelledby="ticket-dialog-title">
+        <form id="ticket-form" class="new-ticket">
+          <header class="dialog-heading">
+            <h2 id="ticket-dialog-title">Create ticket</h2>
+            <button id="close-ticket-dialog" class="compact-button" type="button" aria-label="Close">Close</button>
+          </header>
+          <label for="question">Customer question</label>
+          <textarea id="question" required maxlength="2000"></textarea>
+          <div class="dialog-actions">
+            <button id="cancel-ticket-dialog" type="button">Cancel</button>
+            <button class="primary" type="submit">Create ticket</button>
+          </div>
+          <p id="ticket-feedback" class="page-feedback" role="status" aria-live="polite"></p>
+        </form>
+      </dialog>
+
+      <section id="documents-view" class="page-view" hidden>
+        <header class="view-heading">
+          <p class="eyebrow">Administration</p>
+          <h2>Documents</h2>
+          <p>Manage the organization’s uploaded reference material.</p>
+        </header>
+        <div class="upload-grid">
+          <section class="view-card">
+            <h3>Upload text</h3>
+            <form id="doc-form" class="form-stack">
+              <label>Document title<input id="doc-title" required maxlength="200"></label>
+              <label>Document text<textarea id="doc-body" required maxlength="50000"></textarea></label>
+              <button class="primary" type="submit">Upload text</button>
+            </form>
+          </section>
+          <section class="view-card">
+            <h3>Upload PDF</h3>
+            <form id="pdf-form" class="form-stack">
+              <label>Document title<input id="pdf-title" required maxlength="200"></label>
+              <label>PDF file<input id="pdf-file" type="file" accept="application/pdf" required></label>
+              <button type="submit">Upload PDF</button>
+            </form>
+          </section>
+        </div>
+        <section class="view-card admin-list-card" aria-labelledby="documents-list-title">
+          <div class="admin-list-heading">
+            <h3 id="documents-list-title">Uploaded documents</h3>
+            <button id="refresh-documents" class="compact-button" type="button">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Title</th><th scope="col">Chunks</th><th scope="col">Uploaded</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="documents-list"><tr><td colspan="4">Loading documents…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <p id="documents-feedback" class="page-feedback" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="agents-view" class="page-view" hidden>
+        <header class="view-heading">
+          <p class="eyebrow">Administration</p>
+          <h2>Agents</h2>
+          <p>Manage staff accounts for this organization.</p>
+        </header>
+        <div class="admin-view-grid">
+          <section class="view-card">
+            <h3>Create agent</h3>
+            <form id="agent-form" class="form-stack">
+              <label>Agent email<input id="agent-email" type="email" required autocomplete="off"></label>
+              <label>Temporary password<input id="agent-password" type="password" required minlength="12" autocomplete="new-password"></label>
+              <button class="primary" type="submit">Create agent</button>
+            </form>
+            <p id="agents-feedback" class="page-feedback" role="status" aria-live="polite"></p>
+          </section>
+          <section class="view-card admin-list-card" aria-labelledby="agents-list-title">
+            <div class="admin-list-heading">
+              <h3 id="agents-list-title">Existing agents</h3>
+              <button id="refresh-agents" class="compact-button" type="button">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Email</th><th scope="col">Added</th></tr></thead>
+                <tbody id="agents-list"><tr><td colspan="2">Loading agents…</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const byId = id => document.getElementById(id);
+    const state = {
+      user: null,
+      tickets: [],
+      selectedId: null,
+      draftEdits: new Map(),
+      refreshing: false,
+      ticketRevision: 0
+    };
+    const api = async (path, body, method) => {
+      const options = { method: method || (body === undefined ? 'GET' : 'POST'), credentials: 'same-origin' };
+      if (body !== undefined) {
+        options.headers = {'content-type': 'application/json'};
+        options.body = JSON.stringify(body);
+      }
+      const response = await fetch('/api' + path, options);
+      const type = response.headers.get('content-type') || '';
+      const data = type.includes('application/json') ? await response.json() : {};
+      if (!response.ok) {
+        const error = new Error(data.error || `Request failed (${response.status})`);
+        error.status = response.status;
+        throw error;
+      }
+      return data;
+    };
+    const uploadPdf = async formData => {
+      const response = await fetch('/api/docs/pdf', {method: 'POST', credentials: 'same-origin', body: formData});
+      const type = response.headers.get('content-type') || '';
+      const data = type.includes('application/json') ? await response.json() : {};
+      if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+      return data;
+    };
+    const setNotice = (text, kind = '') => {
+      const notice = byId('notice');
+      notice.textContent = text;
+      notice.className = `notice ${kind}`;
+      notice.hidden = !text;
+    };
+    const setFeedback = (id, text, kind = '') => {
+      const feedback = byId(id);
+      feedback.textContent = text;
+      feedback.className = `page-feedback ${kind}`;
+    };
+    const setLoginFeedback = text => { byId('login-feedback').textContent = text; };
+    const statusBadge = status => {
+      const badge = document.createElement('span');
+      badge.className = `badge ${status}`;
+      badge.textContent = status;
+      return badge;
+    };
+    const visibleTickets = () => {
+      const filter = byId('ticket-filter').value;
+      const query = byId('ticket-search').value.trim().toLowerCase();
+      return state.tickets.filter(ticket => {
+        const statusMatches = filter === 'all' || ticket.status === filter;
+        const searchMatches = !query ||
+          `${ticket.question} ${ticket.customer_email || ''}`.toLowerCase().includes(query);
+        return statusMatches && searchMatches;
+      });
+    };
+    const renderTicketList = () => {
+      const list = byId('ticket-list');
+      const rows = visibleTickets();
+      byId('ticket-count').textContent = String(state.tickets.length);
+      if (!rows.length) {
+        const empty = document.createElement('p');
+        empty.className = 'list-state';
+        empty.textContent = state.tickets.length
+          ? 'No tickets match this status filter.'
+          : 'No tickets yet. New customer requests will appear here.';
+        list.replaceChildren(empty);
+        return;
+      }
+      const buttons = rows.map(ticket => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'ticket-row';
+        button.setAttribute('aria-pressed', String(ticket.id === state.selectedId));
+        button.addEventListener('click', () => {
+          state.selectedId = ticket.id;
+          renderTicketList();
+          renderTicketDetail();
+        });
+        const top = document.createElement('span');
+        top.className = 'ticket-row-top';
+        const number = document.createElement('span');
+        number.className = 'ticket-number';
+        number.textContent = `Ticket #${ticket.id}`;
+        top.append(number, statusBadge(ticket.status));
+        const question = document.createElement('span');
+        question.className = 'ticket-question';
+        question.textContent = ticket.question;
+        button.append(top, question);
+        if (ticket.customer_email) {
+          const customer = document.createElement('span');
+          customer.className = 'ticket-customer';
+          customer.textContent = ticket.customer_email;
+          button.append(customer);
+        }
+        return button;
+      });
+      list.replaceChildren(...buttons);
+    };
+    const makeFieldBlock = (label, text, className) => {
+      const block = document.createElement('section');
+      block.className = className;
+      const heading = document.createElement('span');
+      heading.className = 'field-label';
+      heading.textContent = label;
+      const content = document.createElement('p');
+      content.className = label === 'Question' ? 'question-text' : 'email-text';
+      content.textContent = text;
+      block.append(heading, content);
+      return block;
+    };
+    const renderSources = ticket => {
+      if (ticket.status === 'escalated') return null;
+      const section = document.createElement('section');
+      section.className = 'detail-section';
+      const heading = document.createElement('h3');
+      heading.textContent = 'Sources';
+      section.append(heading);
+      const sources = Array.isArray(ticket.sources) ? ticket.sources
+        .map((source, index) => ({...source, number: index + 1}))
+        .filter(source => !/^--\s*\d+\s+of\s+\d+\s*--$/i.test((source.body || '').trim())) : [];
+      if (!sources.length) {
+        const empty = document.createElement('p');
+        empty.className = 'page-feedback';
+        empty.textContent = 'No source excerpts are attached.';
+        section.append(empty);
+        return section;
+      }
+      const citedNumbers = new Set(
+        [...(ticket.draft || '').matchAll(/\[(\d+)\]/g)].map(match => Number(match[1])));
+      const cited = sources.filter(source => citedNumbers.has(source.number));
+      const other = sources.filter(source => !citedNumbers.has(source.number));
+      const appendDocuments = (target, excerpts) => {
+        const groups = new Map();
+        for (const source of excerpts) {
+          const title = typeof source.title === 'string' && source.title.trim()
+            ? source.title : 'Untitled document';
+          if (!groups.has(title)) groups.set(title, []);
+          groups.get(title).push(source);
+        }
+        for (const [title, groupedSources] of groups) {
+          const documentCard = document.createElement('section');
+          documentCard.className = 'source-document';
+          const documentTitle = document.createElement('h4');
+          documentTitle.textContent = title;
+          documentCard.append(documentTitle);
+          for (const source of groupedSources) {
+            const entry = document.createElement('div');
+            entry.className = 'source-entry';
+            const number = document.createElement('span');
+            number.className = 'source-number';
+            number.textContent = `Citation [${source.number}]`;
+            const quote = document.createElement('p');
+            quote.className = 'source-quote';
+            quote.textContent = source.body || '';
+            entry.append(number, quote);
+            documentCard.append(entry);
+          }
+          target.append(documentCard);
+        }
+      };
+      appendDocuments(section, cited);
+      if (other.length) {
+        const details = document.createElement('details');
+        details.className = 'other-sources';
+        const summary = document.createElement('summary');
+        summary.textContent = 'Other retrieved documents';
+        details.append(summary);
+        appendDocuments(details, other);
+        section.append(details);
+      }
+      return section;
+    };
+    const renderTicketDetail = () => {
+      const detail = byId('ticket-detail');
+      const ticket = state.tickets.find(row => row.id === state.selectedId);
+      if (!ticket) {
+        const empty = document.createElement('div');
+        empty.className = 'detail-empty';
+        empty.textContent = state.tickets.length
+          ? 'Choose a ticket from the list to see its details.'
+          : 'Tickets will appear here when customers contact support.';
+        detail.replaceChildren(empty);
+        return;
+      }
+      const content = document.createElement('div');
+      const header = document.createElement('header');
+      header.className = 'detail-heading';
+      const title = document.createElement('h2');
+      title.textContent = `Ticket #${ticket.id}`;
+      header.append(title, statusBadge(ticket.status));
+      content.append(header);
+      content.append(makeFieldBlock('Question', ticket.question, 'question-block'));
+      if (ticket.customer_email)
+        content.append(makeFieldBlock('Customer email', ticket.customer_email, 'email-block'));
+      if (ticket.error) {
+        const error = document.createElement('p');
+        error.className = 'page-feedback error';
+        error.textContent = ticket.error;
+        content.append(error);
+      }
+      if (ticket.status === 'review') {
+        const draftSection = document.createElement('section');
+        draftSection.className = 'detail-section';
+        const label = document.createElement('label');
+        label.textContent = 'Draft reply';
+        const hint = document.createElement('p');
+        hint.className = 'draft-hint';
+        hint.textContent = 'Make it yours. Your changes are saved with your decision.';
+        draftSection.append(hint);
+        const draft = document.createElement('textarea');
+        draft.className = 'draft-area';
+        draft.maxLength = 10000;
+        draft.required = true;
+        draft.setAttribute('aria-label', `Draft reply for ticket ${ticket.id}`);
+        draft.value = state.draftEdits.has(ticket.id)
+          ? state.draftEdits.get(ticket.id) : (ticket.draft || '');
+        draft.addEventListener('input', () => state.draftEdits.set(ticket.id, draft.value));
+        label.append(draft);
+        draftSection.append(label);
+        const actions = document.createElement('div');
+        actions.className = 'detail-actions';
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.textContent = 'Save draft';
+        save.addEventListener('click', async () => {
+          await runTicketAction(save, async () => {
+            await saveDraft(ticket.id, draft.value, draft);
+            setNotice('Draft saved.', 'success');
+          });
+        });
+        const approve = document.createElement('button');
+        approve.type = 'button';
+        approve.className = 'primary';
+        approve.textContent = 'Approve';
+        approve.addEventListener('click', async () => {
+          await finalizeTicket(ticket.id, 'approve', draft, approve, reject);
+        });
+        const reject = document.createElement('button');
+        reject.type = 'button';
+        reject.className = 'danger';
+        reject.textContent = 'Reject';
+        reject.addEventListener('click', async () => {
+          await finalizeTicket(ticket.id, 'reject', draft, approve, reject);
+        });
+        actions.append(save, approve, reject);
+        draftSection.append(actions);
+        content.append(draftSection);
+      } else if (ticket.status === 'approved' || ticket.status === 'rejected') {
+        const answer = document.createElement('section');
+        answer.className = 'detail-section';
+        const heading = document.createElement('h3');
+        heading.textContent = 'Final answer';
+        const readOnly = document.createElement('p');
+        readOnly.className = 'final-answer';
+        readOnly.textContent = ticket.draft || 'No final answer was recorded.';
+        answer.append(heading, readOnly);
+        content.append(answer);
+      } else {
+        const stateMessage = document.createElement('p');
+        stateMessage.className = 'page-feedback';
+        stateMessage.textContent = ticket.status === 'escalated'
+          ? 'This ticket was escalated for a human response.'
+          : ticket.status === 'failed' ? 'This ticket could not be processed.'
+          : 'This ticket is being processed.';
+        content.append(stateMessage);
+      }
+      const sources = renderSources(ticket);
+      if (sources) content.append(sources);
+      detail.replaceChildren(content);
+    };
+    const runTicketAction = async (button, action) => {
+      button.disabled = true;
+      try { await action(); }
+      catch (error) { setNotice(error.message, 'error'); }
+      finally { button.disabled = false; }
+    };
+    const saveDraft = async (ticketId, value, input) => {
+      if (!value.trim()) throw new Error('Add a draft reply before saving or deciding this ticket.');
+      const alreadyDisabled = input?.disabled || false;
+      if (input) input.disabled = true;
+      try {
+        await api(`/tickets/${ticketId}/draft`, {draft: value}, 'PUT');
+        const ticket = state.tickets.find(row => row.id === ticketId);
+        if (ticket) ticket.draft = value.trim();
+        if (!state.draftEdits.has(ticketId) || state.draftEdits.get(ticketId) === value)
+          state.draftEdits.delete(ticketId);
+        return value.trim();
+      } finally {
+        if (input) input.disabled = alreadyDisabled;
+      }
+    };
+    const finalizeTicket = async (ticketId, action, draft, approve, reject) => {
+      approve.disabled = true;
+      reject.disabled = true;
+      draft.disabled = true;
+      try {
+        const finalAnswer = await saveDraft(ticketId, draft.value, draft);
+        await api(`/tickets/${ticketId}/${action}`, {}, 'POST');
+        state.ticketRevision++;
+        const ticket = state.tickets.find(row => row.id === ticketId);
+        if (ticket) {
+          ticket.status = action === 'approve' ? 'approved' : 'rejected';
+          ticket.draft = finalAnswer;
+        }
+        renderTicketList();
+        renderTicketDetail();
+        setNotice(action === 'approve' ? 'Ticket approved.' : 'Ticket rejected.', 'success');
+      } catch (error) {
+        draft.disabled = false;
+        setNotice(error.message, 'error');
+      } finally {
+        approve.disabled = false;
+        reject.disabled = false;
+      }
+    };
+    const formatDate = value => new Date(value).toLocaleDateString(undefined, {
+      year: 'numeric', month: 'short', day: 'numeric'
+    });
+    const setTableMessage = (body, columnCount, message) => {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = columnCount;
+      cell.textContent = message;
+      row.append(cell);
+      body.replaceChildren(row);
+    };
+    const loadDocuments = async () => {
+      if (!state.user || state.user.role !== 'admin') return;
+      const body = byId('documents-list');
+      setTableMessage(body, 4, 'Loading documents…');
+      try {
+        const documents = await api('/docs');
+        if (!documents.length) {
+          setTableMessage(body, 4, 'No documents uploaded.');
+          return;
+        }
+        const rows = documents.map(item => {
+          const row = document.createElement('tr');
+          const title = document.createElement('td');
+          title.textContent = item.title;
+          const chunks = document.createElement('td');
+          chunks.textContent = Number(item.chunkCount).toLocaleString();
+          const created = document.createElement('td');
+          created.textContent = formatDate(item.createdAt);
+          const actions = document.createElement('td');
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'danger compact-button';
+          remove.textContent = 'Delete';
+          remove.addEventListener('click', async () => {
+            if (!window.confirm(`Delete "${item.title}"? Unshared chunks will also be removed.`))
+              return;
+            remove.disabled = true;
+            try {
+              await api(`/docs/${encodeURIComponent(item.id)}`, undefined, 'DELETE');
+              setFeedback('documents-feedback', 'Document deleted.', 'success');
+              await loadDocuments();
+            } catch (error) {
+              setFeedback('documents-feedback', error.message, 'error');
+              remove.disabled = false;
+            }
+          });
+          actions.append(remove);
+          row.append(title, chunks, created, actions);
+          return row;
+        });
+        body.replaceChildren(...rows);
+      } catch (error) {
+        setTableMessage(body, 4, `Unable to load documents: ${error.message}`);
+      }
+    };
+    const loadAgents = async () => {
+      if (!state.user || state.user.role !== 'admin') return;
+      const body = byId('agents-list');
+      setTableMessage(body, 2, 'Loading agents…');
+      try {
+        const agents = await api('/agents');
+        if (!agents.length) {
+          setTableMessage(body, 2, 'No agents have been added.');
+          return;
+        }
+        const rows = agents.map(agent => {
+          const row = document.createElement('tr');
+          const email = document.createElement('td');
+          email.textContent = agent.email;
+          const created = document.createElement('td');
+          created.textContent = formatDate(agent.createdAt);
+          row.append(email, created);
+          return row;
+        });
+        body.replaceChildren(...rows);
+      } catch (error) {
+        setTableMessage(body, 2, `Unable to load agents: ${error.message}`);
+      }
+    };
+    const renderView = view => {
+      const adminOnly = ['documents', 'agents'].includes(view);
+      if (!state.user || (adminOnly && state.user.role !== 'admin')) view = 'tickets';
+      const views = {
+        tickets: ['tickets-view', 'Tickets', 'Review and manage customer tickets.'],
+        documents: ['documents-view', 'Documents', 'Manage the organization’s uploaded reference material.'],
+        agents: ['agents-view', 'Agents', 'Manage staff accounts for this organization.']
+      };
+      const [elementId, title, subtitle] = views[view];
+      for (const id of ['tickets-view', 'documents-view', 'agents-view'])
+        byId(id).hidden = id !== elementId;
+      byId('page-title').textContent = title;
+      byId('page-subtitle').textContent = subtitle;
+      for (const link of document.querySelectorAll('[data-view]')) {
+        if (link.dataset.view === view) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+      if (location.hash !== `#${view}`) history.replaceState(null, '', `#${view}`);
+      if (view === 'documents') loadDocuments();
+      if (view === 'agents') loadAgents();
+    };
+    const showUser = user => {
+      state.user = user;
+      byId('login-screen').hidden = true;
+      byId('app-shell').hidden = false;
+      const email = document.createElement('span');
+      email.textContent = user.email;
+      const role = document.createElement('span');
+      role.className = 'identity-role';
+      role.textContent = `${user.role} · ${user.organization}`;
+      byId('identity').replaceChildren(email, role);
+      for (const link of document.querySelectorAll('[data-view="documents"], [data-view="agents"]'))
+        link.hidden = user.role !== 'admin';
+      setNotice('');
+      renderView(location.hash.slice(1) || 'tickets');
+    };
+    const showLogin = message => {
+      state.user = null;
+      byId('app-shell').hidden = true;
+      byId('login-screen').hidden = false;
+      setLoginFeedback(message || '');
+    };
+    const refreshTickets = async initial => {
+      if (!state.user || state.refreshing) return;
+      state.refreshing = true;
+      const requestRevision = state.ticketRevision;
+      if (initial) {
+        const loading = document.createElement('p');
+        loading.className = 'list-state';
+        loading.textContent = 'Loading tickets…';
+        byId('ticket-list').replaceChildren(loading);
+      }
+      const previousSelected = state.selectedId;
+      const previousSelectedTicket = state.tickets.find(ticket => ticket.id === previousSelected);
+      try {
+        const rows = await api('/tickets');
+        if (requestRevision !== state.ticketRevision) return;
+        state.tickets = rows;
+        if (!rows.some(ticket => ticket.id === state.selectedId))
+          state.selectedId = rows.length ? rows[0].id : null;
+        renderTicketList();
+        const selected = rows.find(ticket => ticket.id === state.selectedId);
+        const selectedChanged = previousSelected !== state.selectedId ||
+          JSON.stringify(previousSelectedTicket) !== JSON.stringify(selected);
+        if (initial || (selectedChanged &&
+            (!state.draftEdits.has(state.selectedId) || previousSelected !== state.selectedId)))
+          renderTicketDetail();
+      } catch (error) {
+        if (error.status === 401) showLogin('Your session expired. Please sign in again.');
+        else setNotice(error.message, 'error');
+      } finally {
+        state.refreshing = false;
+      }
+    };
+
+    byId('login-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = byId('login-button');
+      button.disabled = true;
+      button.textContent = 'Signing in…';
+      setLoginFeedback('');
+      try {
+        const result = await api('/auth/login', {
+          organization: byId('organization').value.trim(),
+          email: byId('email').value,
+          password: byId('password').value
+        });
+        byId('password').value = '';
+        showUser(result.user);
+        await refreshTickets(true);
+      } catch (error) { setLoginFeedback(error.message); }
+      finally { button.disabled = false; button.textContent = 'Sign in'; }
+    });
+    byId('logout').addEventListener('click', async () => {
+      try { await api('/auth/logout', {}, 'POST'); }
+      catch (error) { setNotice(error.message, 'error'); }
+      state.tickets = [];
+      state.selectedId = null;
+      state.draftEdits.clear();
+      showLogin('');
+    });
+    byId('ticket-filter').addEventListener('change', renderTicketList);
+    byId('ticket-search').addEventListener('input', renderTicketList);
+    byId('create-ticket-button').addEventListener('click', () => {
+      byId('ticket-dialog').showModal();
+      byId('question').focus();
+    });
+    byId('close-ticket-dialog').addEventListener('click', () => byId('ticket-dialog').close());
+    byId('cancel-ticket-dialog').addEventListener('click', () => byId('ticket-dialog').close());
+    byId('ticket-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector('button[type="submit"]');
+      button.disabled = true;
+      setFeedback('ticket-feedback', 'Creating ticket…');
+      try {
+        await api('/tickets', {question: byId('question').value});
+        byId('question').value = '';
+        setFeedback('ticket-feedback', 'Ticket created.', 'success');
+        await refreshTickets(false);
+        byId('ticket-dialog').close();
+      } catch (error) { setFeedback('ticket-feedback', error.message, 'error'); }
+      finally { button.disabled = false; }
+    });
+    byId('doc-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector('button[type="submit"]');
+      button.disabled = true;
+      setFeedback('documents-feedback', 'Uploading text…');
+      try {
+        await api('/docs', {title: byId('doc-title').value, body: byId('doc-body').value});
+        byId('doc-title').value = '';
+        byId('doc-body').value = '';
+        await loadDocuments();
+        setFeedback('documents-feedback', 'Documentation uploaded.', 'success');
+      } catch (error) { setFeedback('documents-feedback', error.message, 'error'); }
+      finally { button.disabled = false; }
+    });
+    byId('pdf-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector('button[type="submit"]');
+      button.disabled = true;
+      setFeedback('documents-feedback', 'Uploading and processing PDF…');
+      try {
+        const formData = new FormData();
+        formData.append('title', byId('pdf-title').value);
+        formData.append('file', byId('pdf-file').files[0]);
+        await uploadPdf(formData);
+        byId('pdf-title').value = '';
+        byId('pdf-file').value = '';
+        await loadDocuments();
+        setFeedback('documents-feedback', 'PDF documentation uploaded.', 'success');
+      } catch (error) { setFeedback('documents-feedback', error.message, 'error'); }
+      finally { button.disabled = false; }
+    });
+    byId('agent-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector('button[type="submit"]');
+      button.disabled = true;
+      setFeedback('agents-feedback', 'Creating agent…');
+      try {
+        await api('/agents', {email: byId('agent-email').value, password: byId('agent-password').value});
+        byId('agent-email').value = '';
+        byId('agent-password').value = '';
+        await loadAgents();
+        setFeedback('agents-feedback', 'Agent created.', 'success');
+      } catch (error) { setFeedback('agents-feedback', error.message, 'error'); }
+      finally { button.disabled = false; }
+    });
+    byId('refresh-documents').addEventListener('click', loadDocuments);
+    byId('refresh-agents').addEventListener('click', loadAgents);
+    window.addEventListener('hashchange', () => {
+      if (state.user) renderView(location.hash.slice(1) || 'tickets');
+    });
+    const restoreSession = async () => {
+      try {
+        const result = await api('/auth/me');
+        showUser(result.user);
+        await refreshTickets(true);
+      } catch (error) {
+        if (error.status !== 401) setLoginFeedback(error.message);
+      }
+    };
+    restoreSession();
+    setInterval(() => refreshTickets(false), 5000);
+  </script>
+</body>
+</html>
